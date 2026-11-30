@@ -1,0 +1,119 @@
+{
+ "id": "/2026pinoyjoggeralert/",
+ "name": "November 2026 Pinoy Jogger Alert",
+ "short_name": "Pinoy Jogger",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EEF1EC",
+ "theme_color": "#0F6B66",
+ "description": "Pasig City daily jogging weather alerts, best times, spots and November 2026 streak tracker.",
+ "icons": [
+  {
+   "src": "./icons/icon-72.png",
+   "sizes": "72x72",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-96.png",
+   "sizes": "96x96",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-128.png",
+   "sizes": "128x128",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-144.png",
+   "sizes": "144x144",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-152.png",
+   "sizes": "152x152",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-384.png",
+   "sizes": "384x384",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icons/icon-maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "./icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Weather Alert",
+   "url": "./index.html#alert",
+   "icons": [
+    {
+     "src": "./icons/shortcut-weather.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Jog Spots",
+   "url": "./index.html#spots",
+   "icons": [
+    {
+     "src": "./icons/shortcut-spots.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Run Timer",
+   "url": "./index.html#tracker",
+   "icons": [
+    {
+     "src": "./icons/shortcut-timer.png",
+     "sizes": "96x96"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "./screenshots/screenshot-mobile.png",
+   "sizes": "540x960",
+   "type": "image/png",
+   "form_factor": "narrow"
+  },
+  {
+   "src": "./screenshots/screenshot-desktop.png",
+   "sizes": "1280x720",
+   "type": "image/png",
+   "form_factor": "wide"
+  }
+ ]
+}

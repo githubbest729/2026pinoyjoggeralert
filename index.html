@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>November 2026 Pinoy Jogger Alert</title><meta name="description" content="Pasig City daily jogging weather alert, best jogging times, spots and November 2026 streak tracker.">
+<meta name="theme-color" content="#0F6B66" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10201F" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pinoy Jogger">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./favicon.ico"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png"><link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="canonical" href="https://githubbest729.github.io/2026pinoyjoggeralert/">
+<meta property="og:title" content="November 2026 Pinoy Jogger Alert"><meta property="og:description" content="Laban, Ka-Jogger! Pasig weather, best times and spots."><meta property="og:type" content="website"><meta property="og:url" content="https://githubbest729.github.io/2026pinoyjoggeralert/"><meta property="og:image" content="https://githubbest729.github.io/2026pinoyjoggeralert/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://githubbest729.github.io/2026pinoyjoggeralert/og-image.png">
+<link rel="stylesheet" href="./css/styles.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><img src="./assets/runner-badge.svg" alt="" width="40" height="40"><div><h1>November 2026 Pinoy Jogger Alert</h1><p>Pasig City &amp; Metro Manila</p></div></header>
+<div id="banner" class="banner" hidden></div>
+<nav class="nav" aria-label="Main"><a href="#alert" data-v="alert">&#9728;<span>Alert</span></a><a href="#times" data-v="times">&#9201;<span>Best Times</span></a><a href="#spots" data-v="spots">&#128205;<span>Spots</span></a><a href="#tracker" data-v="tracker">&#128197;<span>Nov 2026</span></a><a href="#settings" data-v="settings">&#9881;<span>Settings</span></a></nav>
+<main id="main" tabindex="-1">
+<section id="alert" data-view><h2>Today in Pasig</h2><div id="status" class="status" aria-live="polite"><div class="skel"></div></div><div id="stats" class="grid"></div><div class="row"><button id="refresh" class="btn">&#8635; Refresh weather</button><button id="share" class="btn alt">Share alert</button></div><p id="stamp" class="cap"></p></section>
+<section id="times" data-view><h2>Best time to jog</h2><div id="windows"></div><h3>Hourly</h3><div id="hours" class="hours" role="list"></div></section>
+<section id="spots" data-view><h2>Jogging spots</h2><div id="chips" class="row" role="group" aria-label="Filter spots"></div><button id="locate" class="btn alt">Find nearest spot</button><div id="spotlist"></div></section>
+<section id="tracker" data-view><h2>November 2026 streak</h2><div id="sum" class="grid"></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i></i></div><p class="cap" id="goal"></p><div id="cal" class="cal"></div>
+<h3>Run timer</h3><div class="card"><div id="clock" class="clock" aria-live="off">00:00:00</div><span id="lock" class="pill" hidden>Screen awake</span><div class="row"><button id="tstart" class="btn">Start</button><button id="tpause" class="btn alt" disabled>Pause</button><button id="tstop" class="btn alt" disabled>Finish</button></div>
+<label for="spotsel">Spot</label><select id="spotsel"></select><label for="km">Distance (km)</label><input id="km" type="number" min="0" step="0.01" inputmode="decimal"><label for="note">Notes</label><input id="note" maxlength="120"><p id="pace" class="cap"></p><button id="save" class="btn">Save jog</button></div>
+<h3>Pre-jog checklist</h3><ul id="check" class="check"></ul><h3>Logged jogs</h3><div id="log"><p class="empty">No jogs yet this November. Hydrate muna, then go!</p></div></section>
+<section id="settings" data-view><h2>Settings</h2><div class="card"><label for="theme">Theme</label><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+<label class="tog"><input type="checkbox" id="oNotif"> Daily alerts (morning 5:00, afternoon 4:30)</label><label for="tm">Morning time</label><input type="time" id="tm" value="05:00"><label for="ta">Afternoon time</label><input type="time" id="ta" value="16:30">
+<label class="tog"><input type="checkbox" id="oHap"> Haptics</label><label class="tog"><input type="checkbox" id="oVoice"> Voice coach</label>
+<div class="row"><button id="test" class="btn">Send test alert now</button><button id="speak" class="btn alt">Speak briefing</button><button id="install" class="btn alt" hidden>Install app</button></div><p class="cap">Alerts fire while the app is open or installed; browsers can't schedule background pushes without a server.</p></div></section>
+</main><footer><p>Data: Open-Meteo. Laban, Ka-Jogger!</p></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="ios"><h2>Add to Home Screen</h2><p>In Safari tap Share, then <b>Add to Home Screen</b>.</p><button class="btn" onclick="this.closest('dialog').close()">Got it</button></dialog>
+<script src="./js/app.js"></script></body></html>
