@@ -1,0 +1,49 @@
+# Copy this file to .github/workflows/build-ios-unsigned.yml in your repo, then run it from the Actions tab.
+name: Build unsigned iOS IPA
+on:
+  workflow_dispatch: {}
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: native-capacitor
+        run: npm install --legacy-peer-deps
+      - name: Prepare web files and add iOS project
+        working-directory: native-capacitor
+        run: |
+          node prepare-www.js
+          npx cap add ios
+          npx cap sync ios
+      - name: Add privacy usage descriptions
+        working-directory: native-capacitor
+        run: |
+          P=ios/App/App/Info.plist
+          B=/usr/libexec/PlistBuddy
+          $B -c "Add :NSLocationWhenInUseUsageDescription string Track your jog distance and pace" $P
+          $B -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string Keep tracking your jog with the screen off" $P
+          $B -c "Add :NSHealthShareUsageDescription string Read workouts from Apple Health" $P
+          $B -c "Add :NSHealthUpdateUsageDescription string Save your jogs to Apple Health" $P
+          $B -c "Add :NSBluetoothAlwaysUsageDescription string Connect to heart rate and cadence sensors" $P
+          $B -c "Add :UIBackgroundModes array" $P
+          $B -c "Add :UIBackgroundModes:0 string location" $P
+      - name: Build unsigned app
+        working-directory: native-capacitor
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        working-directory: native-capacitor
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr PinoyJogger-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PinoyJogger-unsigned-ipa
+          path: native-capacitor/PinoyJogger-unsigned.ipa

@@ -48,3 +48,5 @@ dialog{border-radius:var(--rad-l);border:1px solid var(--ln);background:var(--su
 :root[data-bs=on] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}:root[data-bs=on] .top,:root[data-bs=on] .nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surf)}:root[data-bs=on] .hero{background:var(--surf)}
 .tip{display:flex;gap:var(--s2);align-items:flex-start;margin:var(--s3) 0 0;padding:var(--s2) var(--s3);background:var(--nest);border-radius:var(--rad);font-size:.9rem}.tip .ic{width:18px;height:18px;margin-top:2px}
 code{overflow-wrap:anywhere;background:var(--nest);padding:2px 6px;border-radius:6px;font-size:.85rem}#bpm{flex:1}li{margin-bottom:var(--s2)}label:has(.sr:focus-visible){outline:3px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}.lockscr{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:var(--s4)}.lockscr .card{width:100%;max-width:420px}
+#lockMsg.err{background:var(--r);color:var(--ri)}

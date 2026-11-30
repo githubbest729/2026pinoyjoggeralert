@@ -67,7 +67,7 @@ function tracker(){const done=Object.keys(days).filter(k=>days[k]==='done').leng
 $('#sum').innerHTML=`<div>Streak<b>${st} days</b></div><div>Days jogged<b>${done}</b></div><div>Total<b>${km.toFixed(1)} km</b></div>`;
 const p=Math.min(100,Math.round(km/GOAL*100));$('#bar').setAttribute('aria-valuenow',p);$('#bar i').style.width=p+'%';$('#goal').textContent=`Goal ${GOAL} km this November: ${p}%`;
 const off=new Date(2026,10,1).getDay();$('#cal').innerHTML=['S','M','T','W','T','F','S'].map(x=>`<b class="cap" aria-hidden="true">${x}</b>`).join('')+'<span></span>'.repeat(off)+Array.from({length:30},(_,i)=>{const d=i+1,s=days[d]||'none';return`<button data-d="${d}" data-s="${s}" aria-label="November ${d}, ${s==='done'?'jogged':s==='rest'?'rest day':'not logged'}">${d}${s==='done'?ic('check'):s==='rest'?'R':''}</button>`}).join('');
-$('#log').innerHTML=jogs.length?jogs.slice().reverse().map(j=>`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}</div>`).join(''):'<div class="empty-box"><p>No jogs yet this November 2026. Hydrate muna, then go!</p><button class="btn" id="startCta">Start your first jog</button></div>';
+$('#log').innerHTML=jogs.length?jogs.slice().reverse().map((j,i)=>`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}<div class="row"><button class="btn alt" data-hc="${jogs.length-1-i}">Copy for Apple Health</button></div></div>`).join(''):'<div class="empty-box"><p>No jogs yet this November 2026. Hydrate muna, then go!</p><button class="btn" id="startCta">Start your first jog</button></div>';
 const items=['Water / electrolytes','Reflective gear or light','Charged phone','Quick warm-up'],td=new Date().toDateString();if(chk.d!==td)chk={d:td,v:[]};
 $('#check').innerHTML=items.map((x,i)=>`<li><label><input type="checkbox" data-c="${i}" ${chk.v.includes(i)?'checked':''}> ${x}</label></li>`).join('')}
 /* timer */
@@ -83,6 +83,7 @@ setInterval(()=>{if(!set.n)return;const n=new Date(),hm=pad(n.getHours())+':'+pa
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
 if(t.dataset.f){flt=t.dataset.f;spots();vib(15)}
 else if(t.dataset.fav){const i=+t.dataset.fav;fav=fav.includes(i)?fav.filter(x=>x!==i):[...fav,i];SV('pja_fav',fav);spots()}
+else if(t.dataset.hc!==undefined){const q=jogs[+t.dataset.hc];const tx=`Workout: Running\nDate: ${q.date}\nDistance: ${q.km} km\nDuration: ${q.time}\n${q.pace?'Pace: '+q.pace+' /km\n':''}Spot: ${q.spot}\nSource: Pinoy Jogger Alert`;try{await navigator.clipboard.writeText(tx);toast('Copied. Run your Log Workout shortcut.')}catch{toast('Copy failed. Allow clipboard access and try again.')}}
 else if(t.dataset.d){const d=t.dataset.d,n={none:'done',done:'rest',rest:'none'}[days[d]||'none'];n==='none'?delete days[d]:days[d]=n;SV('pja_days',days);tracker();vib(15)}});
 document.addEventListener('change',e=>{if(e.target.dataset.c!==undefined){const i=+e.target.dataset.c;chk.v=e.target.checked?[...chk.v,i]:chk.v.filter(x=>x!==i);SV('pja_chk',chk)}});
 function ics(){const f=t=>t.replace(':','')+'00',pad2=n=>String(n).padStart(2,'0');
@@ -163,7 +164,23 @@ $('#cdl').onclick=()=>cardBlob&&dlBlob(cardBlob,'pinoy-jogger-card.png');
 $('#cshare').onclick=async()=>{if(!cardBlob)return;const f=new File([cardBlob],'pinoy-jogger-card.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Pinoy Jogger'});else{dlBlob(cardBlob,'pinoy-jogger-card.png');toast('Sharing not supported. PNG downloaded.')}}catch{}};
 $('#oSnd').onchange=e=>{set.snd=e.target.checked;save();if(set.snd){ac();chime('lap')}};$('#oSun').onchange=e=>{set.sun=e.target.checked;save();theme()};$('#oBs').onchange=e=>{set.bs=e.target.checked;save();theme()};
 $('#copyurl').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'#alert?speak=1');toast('Link copied')}catch{toast('Copy failed. Select the link and copy it.')}};
+/* privacy lock */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),ub=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const sha=async x=>b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pja:'+x)));
+let LK=LS('pja_lock',null),hid=0;
+const bioOK=async()=>{try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{return false}};
+const unerr=m=>{const e=$('#unerr');e.hidden=false;e.textContent=m};
+function showLock(){if(!LK)return;$('#lockscr').hidden=false;$('main').inert=true;$('.nav').inert=true;$('#unpin').value='';$('#unerr').hidden=true;$('#unpin').focus()}
+function hideLock(){$('#lockscr').hidden=true;$('main').inert=false;$('.nav').inert=false}
+$('#unbio').onclick=async()=>{if(!LK||!LK.cred)return unerr('Face ID / Touch ID is not set up. Use your PIN.');try{const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub(LK.cred)}],userVerification:'required',timeout:60000}});if(a)hideLock()}catch{unerr('Face ID / Touch ID did not work. Use your PIN.')}};
+$('#unbtn').onclick=async()=>{if(LK&&await sha($('#unpin').value)===LK.pin)hideLock();else unerr('That PIN is not right. Try again.')};
+$('#unreset').onclick=()=>{if(confirm('Reset the lock? This also clears your jog log and settings on this device.')){Object.keys(localStorage).filter(k=>k.startsWith('pja_')).forEach(k=>localStorage.removeItem(k));location.reload()}};
+$('#oLock').onchange=async e=>{const m=$('#lockMsg');if(!e.target.checked){LK=null;localStorage.removeItem('pja_lock');m.className='cap';m.textContent='Lock is off.';return}
+const pin=$('#pin').value;if(!/^\d{4}$/.test(pin)){e.target.checked=false;m.className='err';m.textContent='Enter a 4-digit backup PIN first, then turn on the lock.';$('#pin').focus();return}
+m.className='cap';let cred=null;if(await bioOK()){try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Pinoy Jogger Alert'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'jogger',displayName:'Pinoy Jogger'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});cred=b64(c.rawId)}catch{}}
+LK={pin:await sha(pin),cred};SV('pja_lock',LK);$('#pin').value='';m.textContent=cred?'Lock is on with Face ID / Touch ID and your PIN.':'Lock is on with PIN only. Face ID / Touch ID was not set up.'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(LK&&hid&&Date.now()-hid>60000)showLock()});
 /* init */
 $('#theme').value=set.theme;$('#oNotif').checked=set.n;$('#tm').value=set.tm;$('#ta').value=set.ta;$('#oHap').checked=set.hap;$('#oVoice').checked=set.voice;
-theme();route();spots();tracker();render();load();
+theme();route();spots();tracker();render();load();$('#oLock').checked=!!LK;if(LK)showLock();
 })();

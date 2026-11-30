@@ -1,0 +1,8 @@
+{
+  "appId": "com.pinoyjogger.pasig2026",
+  "appName": "Pinoy Jogger",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  }
+}
