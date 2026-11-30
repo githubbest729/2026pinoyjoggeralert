@@ -15,11 +15,11 @@ addEventListener('hashchange',route);
 /* weather */
 const FB={temperature:27,apparent:30,humidity:78,rain:20,wind:14,uv:6,aqi:42,pm:12,sunrise:'05:58',sunset:'17:27',hourly:Array.from({length:24},(_,h)=>({h,t:Math.round(24+5*Math.sin((h-8)/24*Math.PI*2)+ (h>9&&h<16?2:0)),a:Math.round(25+7*Math.sin((h-8)/24*Math.PI*2)),r:h>13&&h<18?30:12,uv:h>9&&h<15?9:h>6&&h<17?3:0})),live:false,at:null};
 let W=LS('pja_w',null)||FB;
-async function load(){$('#status').innerHTML='<div class="skel"></div>';
+async function load(){$('#status').setAttribute('aria-busy','true');$('#status').innerHTML='<div class="skel"></div>';
 try{const [a,b]=await Promise.all([fetch('https://api.open-meteo.com/v1/forecast?latitude=14.5764&longitude=121.0851&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation&hourly=temperature_2m,apparent_temperature,precipitation_probability,uv_index&daily=sunrise,sunset&timezone=Asia%2FManila&forecast_days=1').then(r=>r.json()),fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.5764&longitude=121.0851&current=pm2_5,us_aqi&timezone=Asia%2FManila').then(r=>r.json())]);
 W={temperature:Math.round(a.current.temperature_2m),apparent:Math.round(a.current.apparent_temperature),humidity:a.current.relative_humidity_2m,rain:Math.max(...a.hourly.precipitation_probability),wind:Math.round(a.current.wind_speed_10m),uv:Math.round(Math.max(...a.hourly.uv_index)),aqi:b.current.us_aqi,pm:b.current.pm2_5,sunrise:a.daily.sunrise[0].slice(11),sunset:a.daily.sunset[0].slice(11),hourly:a.hourly.time.map((t,i)=>({h:i,t:Math.round(a.hourly.temperature_2m[i]),a:Math.round(a.hourly.apparent_temperature[i]),r:a.hourly.precipitation_probability[i]||0,uv:Math.round(a.hourly.uv_index[i])})),live:true,at:new Date().toISOString()};SV('pja_w',W)}
 catch{W=LS('pja_w',null)||FB;W.live=false;toast('Offline - showing cached data')}
-render()}
+render();$('#status').setAttribute('aria-busy','false')}
 const lvl=()=>{const x=W;if(x.rain>=80||x.apparent>=41)return['r','RED - Hold','Heavy rain or extreme heat risk. Do an indoor workout today.','&#9940;'];if(x.apparent>=38||x.aqi>100||x.rain>=50)return['o','ORANGE - Weather watch','High heat index, poor air or showers likely. Go very early.','&#9888;'];if(x.apparent>=32||x.humidity>85||x.rain>=30)return['a','AMBER - Caution','Warm and humid. Shorten your route and bring water. Hydrate muna!','&#128167;'];return['g','GREEN - Go jog','Cool Amihan breeze and low rain chance. Laban, Ka-Jogger!','&#9989;']};
 const fmt=h=>{const x=h%12||12;return x+(h<12?' AM':' PM')};
 function go(h){return h.a>=38||h.r>=60||h.uv>=8?['Skip','&#10060;']:h.a>=32||h.r>=30||h.uv>=6?['Caution','&#9888;']:['Go','&#9989;']}
@@ -44,7 +44,7 @@ const dist=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r
 function spots(){const F=[['all','All'],['free','Free'],['night','Night-lit'],['shade','Shaded'],['track','Track'],['car','Car-free']];
 $('#chips').innerHTML=F.map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${flt===k}">${n}</button>`).join('');
 let L=SP.filter(s=>flt==='all'||s.tags.includes(flt));if(pos){L.forEach(s=>s.d=dist(pos.lat,pos.lon,s.lat,s.lon));L.sort((a,b)=>a.d-b.d)}
-$('#spotlist').innerHTML=L.length?L.map((s,i)=>`<article class="spot"><h3>${s.n}${pos&&i===0?' (nearest)':''}</h3><p>${s.a}${s.d!=null?' - '+s.d.toFixed(1)+' km away':''}</p><p class="cap">${s.surf}. ${s.light}. ${s.fee}. ${s.fac}. Safety: ${s.safe}. Best: ${s.best}.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}">Open in Maps</a><button class="btn alt" data-fav="${s.id}" aria-pressed="${fav.includes(s.id)}">${fav.includes(s.id)?'&#9733; Saved':'&#9734; Save'}</button></div></article>`).join(''):'<p class="empty">No spots match this filter.</p>';
+$('#spotlist').innerHTML=L.length?L.map((s,i)=>`<article class="spot"><h3>${s.n}${pos&&i===0?' (nearest)':''}</h3><p>${s.a}${s.d!=null?' - '+s.d.toFixed(1)+' km away':''}</p><p class="cap">${s.surf}. ${s.light}. ${s.fee}. ${s.fac}. Safety: ${s.safe}. Best: ${s.best}.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}">Open in Maps</a><button class="btn alt" data-fav="${s.id}" aria-pressed="${fav.includes(s.id)}">${fav.includes(s.id)?'&#9733; Saved':'&#9734; Save'}</button></div></article>`).join(''):'<div class="empty-box"><p>No spots match this filter.</p><button class="btn" data-f="all">Reset filters</button></div>';
 $('#spotsel').innerHTML=SP.map(s=>`<option>${s.n}</option>`).join('')}
 /* tracker */
 let jogs=LS('pja_jogs',[]),days=LS('pja_days',{}),chk=LS('pja_chk',{d:'',v:[]});
@@ -53,13 +53,13 @@ function tracker(){const done=Object.keys(days).filter(k=>days[k]==='done').leng
 $('#sum').innerHTML=`<div>Streak<b>${st} days</b></div><div>Days jogged<b>${done}</b></div><div>Total<b>${km.toFixed(1)} km</b></div>`;
 const p=Math.min(100,Math.round(km/GOAL*100));$('#bar').setAttribute('aria-valuenow',p);$('#bar i').style.width=p+'%';$('#goal').textContent=`Goal ${GOAL} km this November: ${p}%`;
 const off=new Date(2026,10,1).getDay();$('#cal').innerHTML=['S','M','T','W','T','F','S'].map(x=>`<b class="cap" aria-hidden="true">${x}</b>`).join('')+'<span></span>'.repeat(off)+Array.from({length:30},(_,i)=>{const d=i+1,s=days[d]||'none';return`<button data-d="${d}" data-s="${s}" aria-label="November ${d}, ${s==='done'?'jogged':s==='rest'?'rest day':'not logged'}">${d}${s==='done'?'&#10003;':s==='rest'?'R':''}</button>`}).join('');
-$('#log').innerHTML=jogs.length?jogs.slice().reverse().map(j=>`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}</div>`).join(''):'<p class="empty">No jogs yet this November. Hydrate muna, then go!</p>';
+$('#log').innerHTML=jogs.length?jogs.slice().reverse().map(j=>`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}</div>`).join(''):'<div class="empty-box"><p>No jogs yet this November 2026. Hydrate muna, then go!</p><button class="btn" id="startCta">Start your first jog</button></div>';
 const items=['Water / electrolytes','Reflective gear or light','Charged phone','Quick warm-up'],td=new Date().toDateString();if(chk.d!==td)chk={d:td,v:[]};
 $('#check').innerHTML=items.map((x,i)=>`<li><label><input type="checkbox" data-c="${i}" ${chk.v.includes(i)?'checked':''}> ${x}</label></li>`).join('')}
 /* timer */
 let el=0,iv=null,wl=null,lastHyd=0;const pad=n=>String(n).padStart(2,'0'),hms=s=>`${pad(s/3600|0)}:${pad(s/60%60|0)}:${pad(s%60)}`;
 async function lock(on){try{if(on&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');$('#lock').hidden=false}else if(wl){await wl.release();wl=null;$('#lock').hidden=true}}catch{}}
-function tick(){el++;$('#clock').textContent=hms(el);if(el-lastHyd>=900){lastHyd=el;toast('Hydrate muna! 15-minute checkpoint');vib([100,50,100]);if(set.voice)say('Time to hydrate')}}
+function tick(){el++;if(el%60===0)$('#tlive').textContent=Math.floor(el/60)+' minutes elapsed';$('#clock').textContent=hms(el);if(el-lastHyd>=900){lastHyd=el;toast('Hydrate muna! 15-minute checkpoint');vib([100,50,100]);if(set.voice)say('Time to hydrate')}}
 function pace(){const k=parseFloat($('#km').value);$('#pace').textContent=k>0&&el>0?'Pace: '+hms(Math.round(el/k)).slice(3)+' per km':''}
 /* notifications */
 async function notify(t,b){if(!('Notification'in window)){toast(b);return false}if(Notification.permission==='default')await Notification.requestPermission();if(Notification.permission!=='granted'){toast('Notifications blocked. '+b);return false}
@@ -71,6 +71,12 @@ if(t.dataset.f){flt=t.dataset.f;spots();vib(15)}
 else if(t.dataset.fav){const i=+t.dataset.fav;fav=fav.includes(i)?fav.filter(x=>x!==i):[...fav,i];SV('pja_fav',fav);spots()}
 else if(t.dataset.d){const d=t.dataset.d,n={none:'done',done:'rest',rest:'none'}[days[d]||'none'];n==='none'?delete days[d]:days[d]=n;SV('pja_days',days);tracker();vib(15)}});
 document.addEventListener('change',e=>{if(e.target.dataset.c!==undefined){const i=+e.target.dataset.c;chk.v=e.target.checked?[...chk.v,i]:chk.v.filter(x=>x!==i);SV('pja_chk',chk)}});
+function ics(){const f=t=>t.replace(':','')+'00',pad2=n=>String(n).padStart(2,'0');
+const ev=(id,t,sum)=>['BEGIN:VEVENT','UID:pja-'+id+'-nov2026@githubbest729.github.io','DTSTAMP:20261101T000000Z','DTSTART;TZID=Asia/Manila:20261101T'+f(t),'DURATION:PT45M','RRULE:FREQ=DAILY;COUNT=30','SUMMARY:'+sum,'DESCRIPTION:Laban\\, Ka-Jogger! Check the app for today Pasig weather.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0S','END:VALARM','END:VEVENT'];
+const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pinoy Jogger Alert//EN','CALSCALE:GREGORIAN','BEGIN:VTIMEZONE','TZID:Asia/Manila','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:PST','END:STANDARD','END:VTIMEZONE',...ev('am',set.tm,'Morning jog - Pinoy Jogger'),...ev('pm',set.ta,'Afternoon jog - Pinoy Jogger'),'END:VCALENDAR'];
+const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pinoy-jogger-nov-2026.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Calendar file downloaded. Open it to add alarms.');vib(60)}
+$('#ics').onclick=$('#ics2').onclick=ics;
+document.addEventListener('click',e=>{if(e.target.id==='startCta'){$('#clock').scrollIntoView({behavior:'smooth',block:'center'});$('#tstart').focus()}});
 $('#refresh').onclick=()=>{vib(20);load()};
 $('#share').onclick=async()=>{const text=brief()+' '+location.href;try{navigator.share?await navigator.share({title:'Pinoy Jogger Alert',text}):(await navigator.clipboard.writeText(text),toast('Copied to clipboard'))}catch{}};
 $('#locate').onclick=()=>{if(!navigator.geolocation)return toast('Location not supported');navigator.geolocation.getCurrentPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude};spots();toast('Nearest spot highlighted')},()=>toast('Location permission denied'),{timeout:8000})};
@@ -78,7 +84,7 @@ $('#tstart').onclick=()=>{if(iv)return;iv=setInterval(tick,1000);$('#tstart').di
 $('#tpause').onclick=()=>{clearInterval(iv);iv=null;$('#tstart').disabled=false;$('#tstart').textContent='Resume';$('#tpause').disabled=true;lock(false);vib(80);pace()};
 $('#tstop').onclick=()=>{clearInterval(iv);iv=null;$('#tstart').disabled=false;$('#tstart').textContent='Start';$('#tpause').disabled=$('#tstop').disabled=true;lock(false);vib([200,100,200,100,200]);pace();if(set.voice)say('Nice run!')};
 $('#km').oninput=pace;
-$('#save').onclick=()=>{const k=parseFloat($('#km').value);if(!(k>0))return toast('Enter a distance above 0 km');const n=new Date(),d=n.getFullYear()===2026&&n.getMonth()===10?n.getDate():null;
+$('#save').onclick=()=>{const k=parseFloat($('#km').value);const er=$('#kmerr');if(!(k>0)){er.hidden=false;er.textContent='Enter a distance above 0 km, for example 3.5.';$('#km').setAttribute('aria-invalid','true');$('#km').focus();return}er.hidden=true;$('#km').removeAttribute('aria-invalid');const n=new Date(),d=n.getFullYear()===2026&&n.getMonth()===10?n.getDate():null;
 jogs.push({date:n.toLocaleDateString(),km:k,time:hms(el),pace:el>0?hms(Math.round(el/k)).slice(3):'',spot:$('#spotsel').value,note:$('#note').value});SV('pja_jogs',jogs);if(d){days[d]='done';SV('pja_days',days)}
 el=0;$('#clock').textContent='00:00:00';$('#km').value='';$('#note').value='';$('#pace').textContent='';tracker();toast('Jog saved. Galing!');vib(100)};
 $('#theme').onchange=e=>{set.theme=e.target.value;save();theme()};
@@ -91,8 +97,11 @@ $('#speak').onclick=()=>'speechSynthesis'in window?say(brief()):toast('Voice not
 let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').hidden=false});
 $('#install').onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;$('#install').hidden=true}};
 addEventListener('appinstalled',()=>toast('Installed. Laban!'));
-const ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;if(ios&&!LS('pja_ios',0)){setTimeout(()=>{try{$('#ios').showModal()}catch{}SV('pja_ios',1)},2500)}
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(r=>{r.addEventListener('updatefound',()=>{const n=r.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller){const b=$('#banner');b.hidden=false;b.innerHTML='<span>New update available</span><button class="btn">Refresh</button>';b.querySelector('button').onclick=()=>{n.postMessage('skip');location.reload()}}})})}).catch(()=>{}));
+let dlgInit=0;const ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;if(ios&&!LS('pja_ios',0)){setTimeout(()=>{opener=document.activeElement;try{dlg.showModal();$('#iosOk').focus()}catch{}SV('pja_ios',1)},2500)}
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(r=>{r.addEventListener('updatefound',()=>{const n=r.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller){const b=$('#banner');b.hidden=false;b.setAttribute('role','status');b.innerHTML='<span>New version available</span><button class="btn">Update now</button>';b.querySelector('button').onclick=()=>{n.postMessage({type:'SKIP_WAITING'});navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})}}})})}).catch(()=>{}));
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='GOTO')location.hash=e.data.hash});
+/* modal */
+const dlg=$('#ios');let opener=null;const closeD=()=>{dlg.close();opener&&opener.focus&&opener.focus()};$('#iosOk').onclick=closeD;dlg.addEventListener('cancel',e=>{e.preventDefault();closeD()});dlg.addEventListener('keydown',e=>{if(e.key==='Tab'){const f=dlg.querySelectorAll('button,a,input');if(f.length===1){e.preventDefault();f[0].focus()}}});
 /* init */
 $('#theme').value=set.theme;$('#oNotif').checked=set.n;$('#tm').value=set.tm;$('#ta').value=set.ta;$('#oHap').checked=set.hap;$('#oVoice').checked=set.voice;
 theme();route();spots();tracker();render();load();
