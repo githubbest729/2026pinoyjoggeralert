@@ -15,7 +15,7 @@ const dl=$('#dl');dl.hidden=true;if(v==='alert'&&sp.get('speak')==='1'){dl.hidde
 if(v==='tracker'&&sp.get('start')==='1')requestAnimationFrame(()=>{$('#clock').scrollIntoView({block:'center'});$('#tstart').focus()})}
 addEventListener('hashchange',route);
 /* weather */
-const FB={temperature:27,apparent:30,humidity:78,rain:20,wind:14,uv:6,aqi:42,pm:12,sunrise:'05:58',sunset:'17:27',hourly:Array.from({length:24},(_,h)=>({h,t:Math.round(24+5*Math.sin((h-8)/24*Math.PI*2)+ (h>9&&h<16?2:0)),a:Math.round(25+7*Math.sin((h-8)/24*Math.PI*2)),r:h>13&&h<18?30:12,uv:h>9&&h<15?9:h>6&&h<17?3:0})),live:false,at:null};
+const FB={temperature:25,apparent:27,humidity:74,rain:20,wind:16,uv:7,aqi:45,pm:13,sunrise:'06:18',sunset:'17:38',hourly:Array.from({length:24},(_,h)=>{const q=Math.round(26.5+3.5*Math.sin((h-9)/24*2*Math.PI));return{h,t:q,a:q+(h>9&&h<17?3:1),r:h>14&&h<19?25:10,uv:h>9&&h<15?9:h>6&&h<17?3:0}}),live:false,at:null};
 let W=LS('pja_w',null)||FB;
 async function load(){$('#status').setAttribute('aria-busy','true');$('#status').innerHTML='<div class="skel"></div>';
 try{const [a,b]=await Promise.all([fetch('https://api.open-meteo.com/v1/forecast?latitude=14.5764&longitude=121.0851&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation&hourly=temperature_2m,apparent_temperature,precipitation_probability,uv_index&daily=sunrise,sunset&timezone=Asia%2FManila&forecast_days=1').then(r=>r.json()),fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.5764&longitude=121.0851&current=pm2_5,us_aqi&timezone=Asia%2FManila').then(r=>r.json())]);
@@ -32,11 +32,17 @@ if(s>n/2||W.aqi>100)return['o','ORANGE - Weather watch','Most windows are risky.
 if(s>0||c>0)return['a','AMBER - Caution','Some hours are warm, humid or showery. Shorten your route and bring water. Hydrate muna!','drop'];
 return['g','GREEN - Go jog','Cool Amihan breeze and low rain chance. Laban, Ka-Jogger!','check']}
 const TG=['g','a','r'],TL=['Ideal','Caution','Skip / Hold'],TI=['check','alert','x'];
+function tipHtml(times){const n=new Date(),mo=n.getMonth(),d=n.getDate(),mins=n.getHours()*60+n.getMinutes(),dj=mo===11||mo===0,T=[];
+if(dj&&(times||(mins>=300&&mins<380)))T.push(['alert','Still dark until about 6:15 to 6:25 AM. Wear reflective gear or a clip light.']);
+if(mo===11&&d>=16&&d<=24)T.push(['pin','Simbang Gabi: expect heavier foot and vehicle traffic near churches from 4:00 to 5:30 AM. Choose a quieter route.']);
+if((mo===11&&d===31)||(mo===0&&d<=2))T.push(['leaf','New Year fireworks: smoke can raise PM2.5. Check the AQI (now '+W.aqi+') before your morning jog.']);
+if(W.rain>=50)T.push(['cloud','Amihan and La Nina rain: wet pavement and flooded streets are likely. Slow down and avoid low underpasses.']);
+return T.map(([i,x])=>`<p class="tip">${ic(i)}<span>${x}</span></p>`).join('')}
 function render(){const[l,t,d,i]=lvl();const s=$('#status');s.className='hero s-'+l;
 s.innerHTML=`<div class="hero-top"><span class="tag t-${l}">${ic(i)} ${t}</span><span class="cap">Pasig City</span></div><div class="big"><span class="num">${W.temperature}°C</span><span class="feels">Feels like <b class="num">${W.apparent}°C</b></span></div><p class="advice">${d}</p>${(W.apparent>=33||W.temperature>=33)?`<p class="tip">${ic('alert')}<span>Phone care: keep your phone shaded. iPhone operating limit is 35°C.</span></p>`:''}<p class="cap">${W.demo?'Demo simulation':W.live?'Live data':'Offline cached data'}</p>`;
 $('#stats').innerHTML=[['cloud','Rain chance',W.rain+'%'],['drop','Humidity',W.humidity+'%'],['wind','Wind',W.wind+' km/h'],['sun','UV index',W.uv],['leaf','AQI',W.aqi],['leaf','PM2.5',Math.round(W.pm)],['sun','Sunrise',W.sunrise],['moon','Sunset',W.sunset]].map(([n,a,b])=>`<div>${ic(n)}<b class="num">${b}</b><span>${a}</span></div>`).join('');
-$('#stamp').textContent=W.demo?'Simulated data for demo':(W.live?'Updated ':'Cached - ')+(W.at?new Date(W.at).toLocaleTimeString():'built-in November Amihan estimate');
-const p=$('#pill');p.className='tag '+(W.demo?'t-o':W.live?'t-g':'t-a');p.innerHTML=W.demo?'Demo':W.live?'Live':'Cached';$('#demoBadge').hidden=!W.demo;
+$('#stamp').textContent=W.demo?'Simulated data for demo':(W.live?'Updated ':'Cached - ')+(W.at?new Date(W.at).toLocaleTimeString():'built-in Amihan season estimate');
+const p=$('#pill');p.className='tag '+(W.demo?'t-o':W.live?'t-g':'t-a');p.innerHTML=W.demo?'Demo':W.live?'Live':'Cached';$('#demoBadge').hidden=!W.demo;$('#tipsA').innerHTML=tipHtml(false);$('#tipsT').innerHTML=tipHtml(true);
 const win=[['Golden Amihan morning','5:00 - 7:30 AM',[5,6,7]],['Sunset cool-down','4:45 - 6:45 PM',[16,17,18]],['Night lit runs','7:00 - 9:00 PM',[19,20]],['Avoid: peak heat and UV','10:30 AM - 3:30 PM',null]];
 $('#windows').innerHTML=win.map(([n,tm,hr],k)=>{const hs=W.hourly.filter(x=>hr?hr.includes(x.h):x.h>=10&&x.h<=15);const m=hs.length?Math.round(hs.reduce((q,x)=>q+x.a,0)/hs.length):'-',r=Math.max(0,...hs.map(x=>x.r)),w=Math.max(0,...hs.map(x=>go(x)[2]));
 const tag=hr?`<span class="tag t-${TG[w]}">${ic(TI[w])} ${TL[w]}</span>`:`<span class="tag t-r">${ic('ban')} Avoid</span>`;
@@ -61,15 +67,27 @@ let L=SP.filter(s=>flt==='all'||s.tags.includes(flt));if(pos){L.forEach(s=>s.d=d
 $('#spotlist').innerHTML=L.length?L.map((s,i)=>`<article class="spot"><h3>${s.n}${pos&&i===0?' (nearest)':''}</h3><p>${s.a}${s.d!=null?' - '+s.d.toFixed(1)+' km away':''}</p><p class="cap">${s.surf}. ${s.light}. ${s.fee}. ${s.fac}. Safety: ${s.safe}. Best: ${s.best}.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}">Google Maps</a><a class="btn alt" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${s.lat},${s.lon}&dirflg=w&q=${encodeURIComponent(s.n).replace(/%20/g,'+')}">Apple Maps</a><button class="btn alt" data-fav="${s.id}" aria-pressed="${fav.includes(s.id)}">${fav.includes(s.id)?ic('star','filled')+' Saved':ic('star')+' Save'}</button></div></article>`).join(''):'<div class="empty-box"><p>No spots match this filter.</p><button class="btn" data-f="all">Reset filters</button></div>';
 $('#spotsel').innerHTML=SP.map(s=>`<option>${s.n}</option>`).join('')}
 /* tracker */
-let jogs=LS('pja_jogs',[]),days=LS('pja_days',{}),chk=LS('pja_chk',{d:'',v:[]});
-const GOAL=60,today=()=>{const d=new Date();return d.getFullYear()===2026&&d.getMonth()===10?d.getDate():0};
-function tracker(){const done=Object.keys(days).filter(k=>days[k]==='done').length,km=jogs.reduce((s,j)=>s+j.km,0);let st=0;for(let d=today()||30;d>=1&&days[d]==='done';d--)st++;
-$('#sum').innerHTML=`<div>Current streak<b>${st} days</b></div><div>Best streak<b>${bestStreak()} days</b></div><div>Days jogged<b>${done}</b></div><div>Total<b>${km.toFixed(1)} km</b></div>`;
-const p=Math.min(100,Math.round(km/(set.goal||60)*100));$('#bar').setAttribute('aria-valuenow',p);$('#bar i').style.width=p+'%';$('#goal').textContent=`Goal ${set.goal||60} km this November: ${p}%`;
-const off=new Date(2026,10,1).getDay();$('#cal').innerHTML=['S','M','T','W','T','F','S'].map(x=>`<b class="cap" aria-hidden="true">${x}</b>`).join('')+'<span></span>'.repeat(off)+Array.from({length:30},(_,i)=>{const d=i+1,s=days[d]||'none';return`<button data-d="${d}" data-s="${s}" aria-label="November ${d}, ${s==='done'?'jogged':s==='rest'?'rest day':'not logged'}">${d}${s==='done'?ic('check'):s==='rest'?'R':''}</button>`}).join('');
-$('#log').innerHTML=jogs.length?jogs.slice().reverse().map((j,i)=>`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}<div class="row"><button class="btn alt" data-hc="${jogs.length-1-i}">Copy for Apple Health</button></div></div>`).join(''):'<div class="empty-box"><p>No jogs yet this November 2026. Hydrate muna, then go!</p><button class="btn" id="startCta">Start your first jog</button></div>';
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()),pl=n=>n+(n===1?' day':' days');
+const legacyIso=q=>{const d=new Date(q.date),s=isNaN(d)?'':ymd(d);return s.startsWith('2026-11')?s:'2026-11-30'};
+let chk=LS('pja_chk',{d:'',v:[]}),days,jogs;
+(()=>{let d2=LS('pja_days2',null);if(d2===null){const old=LS('pja_days',{});d2={};Object.keys(old).forEach(k=>{if(+k>=1&&+k<=30&&['done','rest'].includes(old[k]))d2['2026-11-'+pad2(+k)]=old[k]});SV('pja_days2',d2)}
+const js=LS('pja_jogs',[]);let ch=false;js.forEach(q=>{if(!q.iso){q.iso=legacyIso(q);ch=true}});if(ch)SV('pja_jogs',js);jogs=js;days=d2})();
+let view=(()=>{const n=new Date();return{y:n.getFullYear(),m:n.getMonth()}})();
+const isoNum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5,isoStr=n=>new Date(n*864e5).toISOString().slice(0,10);
+function streak(){const t0=ymd(new Date());let x=isoNum(t0);if(days[t0]!=='done')x--;let n=0;while(days[isoStr(x)]==='done'){n++;x--}return n}
+function bestStreak(y,m){const p=y===undefined?'':y+'-'+pad2(m+1),ks=Object.keys(days).filter(k=>days[k]==='done'&&k.startsWith(p)).map(isoNum).sort((a,b)=>a-b);let b=0,c=0,l=-9;ks.forEach(k=>{c=k===l+1?c+1:1;l=k;b=Math.max(b,c)});return b}
+function tracker(){const{y,m}=view,pre=y+'-'+pad2(m+1),N=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay(),mn=MN[m]+' '+y,td0=ymd(new Date());
+const mj=jogs.map((q,i)=>({q,i})).filter(o=>o.q.iso.startsWith(pre)),km=mj.reduce((s,o)=>s+o.q.km,0),done=Object.keys(days).filter(k=>k.startsWith(pre)&&days[k]==='done').length,goal=set.goal||60;
+$('#mlabel').textContent=mn;
+$('#sum').innerHTML=`<div>Current streak<b>${pl(streak())}</b></div><div>Best streak<b>${pl(bestStreak())}</b></div><div>Days jogged<b>${done}</b></div><div>Total<b>${km.toFixed(1)} km</b></div>`;
+const p=Math.min(100,Math.round(km/goal*100));$('#bar').setAttribute('aria-valuenow',p);$('#bar i').style.width=p+'%';$('#goal').textContent=`${mn} goal ${goal} km: ${p}%`;
+$('#cal').innerHTML=['S','M','T','W','T','F','S'].map(x=>`<b class="cap" aria-hidden="true">${x}</b>`).join('')+'<span></span>'.repeat(off)+Array.from({length:N},(_,i)=>{const d=i+1,iso=pre+'-'+pad2(d),s=days[iso]||'none';return`<button data-d="${iso}" data-s="${s}"${iso===td0?' aria-current="date"':''} aria-label="${MN[m]} ${d}, ${s==='done'?'jogged':s==='rest'?'rest day':'not logged'}">${d}${s==='done'?ic('check'):s==='rest'?'R':''}</button>`}).join('');
+$('#log').innerHTML=mj.length?mj.slice().reverse().map(o=>{const j=o.q;return`<div class="card"><b>${j.date}</b> - ${j.km} km, ${j.time}${j.pace?', '+j.pace+' /km':''}<br>${j.spot}${j.note?'<br>'+j.note.replace(/</g,'&lt;'):''}<div class="row"><button class="btn alt" data-hc="${o.i}">Copy for Apple Health</button></div></div>`}).join(''):`<div class="empty-box"><p>No jogs logged in ${mn} yet. Hydrate muna, then go!</p><button class="btn" id="startCta">Start a jog</button></div>`;
 const items=['Water / electrolytes','Reflective gear or light','Charged phone','Quick warm-up'],td=new Date().toDateString();if(chk.d!==td)chk={d:td,v:[]};
 $('#check').innerHTML=items.map((x,i)=>`<li><label><input type="checkbox" data-c="${i}" ${chk.v.includes(i)?'checked':''}> ${x}</label></li>`).join('')}
+$('#mprev').onclick=()=>{view=view.m===0?{y:view.y-1,m:11}:{y:view.y,m:view.m-1};tracker()};
+$('#mnext').onclick=()=>{view=view.m===11?{y:view.y+1,m:0}:{y:view.y,m:view.m+1};tracker()};
 /* timer */
 let el=0,iv=null,wl=null,lastHyd=0;const pad=n=>String(n).padStart(2,'0'),hms=s=>`${pad(s/3600|0)}:${pad(s/60%60|0)}:${pad(s%60)}`;
 async function lock(on){try{if(on&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');$('#lock').hidden=false}else if(wl){await wl.release();wl=null;$('#lock').hidden=true}}catch{}}
@@ -84,13 +102,19 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 if(t.dataset.f){flt=t.dataset.f;spots();vib(15)}
 else if(t.dataset.fav){const i=+t.dataset.fav;fav=fav.includes(i)?fav.filter(x=>x!==i):[...fav,i];SV('pja_fav',fav);spots()}
 else if(t.dataset.hc!==undefined){const q=jogs[+t.dataset.hc];const tx=`Workout: Running\nDate: ${q.date}\nDistance: ${q.km} km\nDuration: ${q.time}\n${q.pace?'Pace: '+q.pace+' /km\n':''}Spot: ${q.spot}\nSource: Pinoy Jogger Alert`;try{await navigator.clipboard.writeText(tx);toast('Copied. Run your Log Workout shortcut.')}catch{toast('Copy failed. Allow clipboard access and try again.')}}
-else if(t.dataset.d){const d=t.dataset.d,n={none:'done',done:'rest',rest:'none'}[days[d]||'none'];n==='none'?delete days[d]:days[d]=n;SV('pja_days',days);tracker();vib(15)}});
+else if(t.dataset.d){const d=t.dataset.d,n={none:'done',done:'rest',rest:'none'}[days[d]||'none'];n==='none'?delete days[d]:days[d]=n;SV('pja_days2',days);tracker();vib(15)}});
 document.addEventListener('change',e=>{if(e.target.dataset.c!==undefined){const i=+e.target.dataset.c;chk.v=e.target.checked?[...chk.v,i]:chk.v.filter(x=>x!==i);SV('pja_chk',chk)}});
-function ics(){const f=t=>t.replace(':','')+'00',pad2=n=>String(n).padStart(2,'0');
-const ev=(id,t,sum)=>['BEGIN:VEVENT','UID:pja-'+id+'-nov2026@githubbest729.github.io','DTSTAMP:20261101T000000Z','DTSTART;TZID=Asia/Manila:20261101T'+f(t),'DURATION:PT45M','RRULE:FREQ=DAILY;COUNT=30','SUMMARY:'+sum,'DESCRIPTION:Laban\\, Ka-Jogger! Check the app for today Pasig weather.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0S','END:VALARM','END:VEVENT'];
-const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pinoy Jogger Alert//EN','CALSCALE:GREGORIAN','BEGIN:VTIMEZONE','TZID:Asia/Manila','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:PST','END:STANDARD','END:VTIMEZONE',...ev('am',set.tm,'Morning jog - Pinoy Jogger'),...ev('pm',set.ta,'Afternoon jog - Pinoy Jogger'),'END:VCALENDAR'];
-const b=new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pinoy-jogger-nov-2026.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Calendar file downloaded. Open it to add alarms.');vib(60)}
-$('#ics').onclick=$('#ics2').onclick=ics;
+const MON3=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function ics(r){const[Y,M,D]=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila'}).format(new Date()).split('-').map(Number),t0=Date.UTC(Y,M-1,D)/864e5,endS=Date.UTC(2027,0,31)/864e5;
+let st=t0,n=90,fn='pinoy-jogger-next90-'+Y+pad2(M)+pad2(D)+'.ics',nm='Next 90 days';
+if(r==='season'&&t0<=endS){st=Math.max(t0,Date.UTC(2026,11,1)/864e5);n=endS-st+1;fn='pinoy-jogger-dec2026-jan2027.ics';nm='Dec 2026 - Jan 2027'}
+else if(r==='month'){n=Date.UTC(Y,M,0)/864e5-t0+1;fn='pinoy-jogger-'+MON3[M-1]+Y+'.ics';nm=MN[M-1]+' '+Y}
+const sd=isoStr(st).replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,''),f=x=>x.replace(':','')+'00';
+const ev=(id,tm,sum)=>['BEGIN:VEVENT','UID:pja-'+id+'-'+sd+'@githubbest729.github.io','DTSTAMP:'+stamp,'DTSTART;TZID=Asia/Manila:'+sd+'T'+f(tm),'DURATION:PT45M','RRULE:FREQ=DAILY;COUNT='+n,'SUMMARY:'+sum,'DESCRIPTION:Laban\\, Ka-Jogger! Check Pinoy Jogger Alert for today Pasig weather.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0S','END:VALARM','END:VEVENT'];
+const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pinoy Jogger Alert//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Pinoy Jogger Alert - '+nm,'BEGIN:VTIMEZONE','TZID:Asia/Manila','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:PST','END:STANDARD','END:VTIMEZONE',...ev('am',set.tm,'Morning jog - Pinoy Jogger'),...ev('pm',set.ta,'Afternoon jog - Pinoy Jogger'),'END:VCALENDAR'];
+dlBlob(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar'}),fn);toast('Calendar file downloaded ('+n+' days). Open it to add alarms.');vib(60)}
+const dr=new Date().toISOString()<'2027-02-01'?'season':'90';['','2'].forEach(k=>{$('#icsRange'+k).value=dr;$('#icsRange'+k).onchange=e=>{$('#icsRange'+(k?'':'2')).value=e.target.value}});
+$('#ics').onclick=()=>ics($('#icsRange').value);$('#ics2').onclick=()=>ics($('#icsRange2').value);
 document.addEventListener('click',e=>{if(e.target.id==='startCta'){$('#clock').scrollIntoView({behavior:'smooth',block:'center'});$('#tstart').focus()}});
 $('#hrefresh').onclick=$('#refresh').onclick=()=>{vib(20);load()};
 $('#share').onclick=async()=>{const text=brief()+' '+location.href;try{navigator.share?await navigator.share({title:'Pinoy Jogger Alert',text}):(await navigator.clipboard.writeText(text),toast('Copied to clipboard'))}catch{}};
@@ -99,9 +123,9 @@ $('#tstart').onclick=()=>{if(iv)return;ac();chime('start');startSensors();iv=set
 $('#tpause').onclick=()=>{stopSensors();clearInterval(iv);iv=null;$('#tstart').disabled=false;$('#tstart').textContent='Resume';$('#tpause').disabled=true;lock(false);vib(80);pace()};
 $('#tstop').onclick=()=>{chime('end');stopSensors();clearInterval(iv);iv=null;$('#tstart').disabled=false;$('#tstart').textContent='Start';$('#tpause').disabled=$('#tstop').disabled=true;lock(false);vib([200,100,200,100,200]);pace();if(set.voice)say('Nice run!')};
 $('#km').oninput=pace;
-$('#save').onclick=()=>{const k=parseFloat($('#km').value);const er=$('#kmerr');if(!(k>0)){er.hidden=false;er.textContent='Enter a distance above 0 km, for example 3.5.';$('#km').setAttribute('aria-invalid','true');$('#km').focus();return}er.hidden=true;$('#km').removeAttribute('aria-invalid');const n=new Date(),d=n.getFullYear()===2026&&n.getMonth()===10?n.getDate():null;
-jogs.push({date:n.toLocaleDateString(),km:k,time:hms(el),pace:el>0?hms(Math.round(el/k)).slice(3):'',spot:$('#spotsel').value,note:$('#note').value});SV('pja_jogs',jogs);if(d){days[d]='done';SV('pja_days',days)}
-el=0;trk=[];gkm=0;steps=0;stepT=[];$('#clock').textContent='00:00:00';$('#km').value='';$('#note').value='';$('#pace').textContent='';tracker();toast('Jog saved. Galing!');vib(100)};
+$('#save').onclick=()=>{const k=parseFloat($('#km').value);const er=$('#kmerr');if(!(k>0)){er.hidden=false;er.textContent='Enter a distance above 0 km, for example 3.5.';$('#km').setAttribute('aria-invalid','true');$('#km').focus();return}er.hidden=true;$('#km').removeAttribute('aria-invalid');const n=new Date(),d=ymd(n);
+jogs.push({iso:ymd(n),date:n.toLocaleDateString(),km:k,time:hms(el),pace:el>0?hms(Math.round(el/k)).slice(3):'',spot:$('#spotsel').value,note:$('#note').value});SV('pja_jogs',jogs);if(d){days[d]='done';SV('pja_days2',days)}
+el=0;trk=[];gkm=0;steps=0;stepT=[];$('#clock').textContent='00:00:00';$('#km').value='';$('#note').value='';$('#pace').textContent='';view={y:n.getFullYear(),m:n.getMonth()};tracker();toast('Jog saved. Galing!');vib(100)};
 $('#theme').onchange=e=>{set.theme=e.target.value;save();theme()};
 $('#oNotif').onchange=async e=>{set.n=e.target.checked;if(set.n&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();save();toast(set.n?'Daily alerts on':'Daily alerts off')};
 $('#tm').onchange=e=>{set.tm=e.target.value;save()};$('#ta').onchange=e=>{set.ta=e.target.value;save()};
@@ -147,14 +171,13 @@ function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObject
 /* photo card */
 let photoImg=null,cardBlob=null;
 $('#photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{photoImg=im;$('#photoName').textContent='Photo ready: '+f.name;URL.revokeObjectURL(im.src)};im.onerror=()=>{$('#photoName').textContent='Could not read that photo. Try another.'};im.src=URL.createObjectURL(f)};
-function streak(){let n=0;for(let d=today()||30;d>=1&&days[d]==='done';d--)n++;return n}
 $('#mkcard').onclick=()=>{const er=$('#cardErr'),last=jogs[jogs.length-1],km=last?last.km:parseFloat($('#km').value);if(!(km>0)){er.hidden=false;er.textContent='Save a jog or enter a distance first, then create your card.';return}er.hidden=true;
 const pc=last?last.pace:(el>0?hms(Math.round(el/km)).slice(3):''),sp=last?last.spot:$('#spotsel').value,cv=$('#cv'),x=cv.getContext('2d'),Wd=1080,Ht=1350,F='"Inter",system-ui,-apple-system,sans-serif';
 x.fillStyle='#0D1720';x.fillRect(0,0,Wd,Ht);
 if(photoImg){const k=Math.max(Wd/photoImg.width,Ht/photoImg.height),w=photoImg.width*k,h=photoImg.height*k;x.drawImage(photoImg,(Wd-w)/2,(Ht-h)/2,w,h)}else{const g=x.createLinearGradient(0,0,Wd,Ht);g.addColorStop(0,'#0E5A55');g.addColorStop(1,'#082F2E');x.fillStyle=g;x.fillRect(0,0,Wd,Ht)}
 let g=x.createLinearGradient(0,Ht*.4,0,Ht);g.addColorStop(0,'rgba(8,20,28,0)');g.addColorStop(1,'rgba(8,20,28,.92)');x.fillStyle=g;x.fillRect(0,Ht*.4,Wd,Ht*.6);
 g=x.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(8,20,28,.8)');g.addColorStop(1,'rgba(8,20,28,0)');x.fillStyle=g;x.fillRect(0,0,Wd,260);
-x.fillStyle='#F3F7F5';x.font='700 44px '+F;x.fillText('November 2026 Pinoy Jogger',60,100);
+x.fillStyle='#F3F7F5';x.font='700 44px '+F;x.fillText('Pinoy Jogger Alert - Pasig',60,100);
 const kt=km.toFixed(2);x.font='800 200px '+F;const kw=x.measureText(kt).width;x.fillText(kt,60,1030);x.font='600 60px '+F;x.fillText(' km',60+kw,1030);
 x.font='600 48px '+F;x.fillText((pc?pc+' /km   ':'')+streak()+'-day streak',60,1110);
 let t=sp;while(x.measureText(t).width>960&&t.length>4)t=t.slice(0,-2);if(t!==sp)t+='...';x.fillText(t,60,1180);
@@ -185,32 +208,33 @@ let demo='live';
 function demoW(k){const P={green:{t:27,a:28,r:10,q:38},amber:{t:31,a:34,r:25,q:55},orange:{t:33,a:36,r:40,q:135},red:{t:26,a:29,r:94,q:60}}[k];
 return{temperature:P.t,apparent:P.a,humidity:k==='amber'?86:74,rain:P.r,wind:14,uv:9,aqi:P.q,pm:Math.round(P.q/3),sunrise:'05:58',sunset:'17:27',hourly:Array.from({length:24},(_,h)=>({h,t:P.t,a:P.a,r:P.r,uv:h>=10&&h<=15?9:h>=7&&h<=16?4:0})),live:false,demo:true,at:new Date().toISOString()}}
 $('#demo').onchange=e=>{demo=e.target.value;if(demo==='live'){W=LS('pja_w',null)||FB;render();load()}else{W=demoW(demo);render()}toast(demo==='live'?'Demo off':'Demo: '+demo)};
-function bestStreak(){let b=0,c=0;for(let d=1;d<=30;d++){c=days[d]==='done'?c+1:0;b=Math.max(b,c)}return b}
 const KEYS=['theme','n','tm','ta','hap','voice','snd','sun','bs','goal'];
-$('#bkx').onclick=()=>{const o={app:'pinoy-jogger-alert',v:1,exported:new Date().toISOString(),jogs,days,fav,goal:set.goal||60,settings:Object.fromEntries(KEYS.filter(k=>k in set).map(k=>[k,set[k]]))};dlBlob(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'pinoy-jogger-backup-'+new Date().toISOString().slice(0,10)+'.json');$('#bkErr').hidden=true;toast('Backup saved. Keep it in Files or iCloud.')};
-function validBackup(o){if(!o||o.app!=='pinoy-jogger-alert'||o.v!==1)return'This is not a Pinoy Jogger backup file.';
+$('#bkx').onclick=()=>{const o={app:'pinoy-jogger-alert',v:2,exported:new Date().toISOString(),jogs,days,fav,goal:set.goal||60,settings:Object.fromEntries(KEYS.filter(k=>k in set).map(k=>[k,set[k]]))};dlBlob(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'pinoy-jogger-backup-'+new Date().toISOString().slice(0,10)+'.json');$('#bkErr').hidden=true;toast('Backup saved. Keep it in Files or iCloud.')};
+function validBackup(o){if(!o||o.app!=='pinoy-jogger-alert'||(o.v!==1&&o.v!==2))return'This is not a Pinoy Jogger backup file.';
 if(!Array.isArray(o.jogs)||o.jogs.length>2000)return'The jog list is missing or too long.';
 for(const q of o.jogs)if(!q||!(q.km>0&&q.km<1000)||typeof q.date!=='string'||typeof q.time!=='string'||typeof q.spot!=='string')return'One of the jogs has bad data.';
 if(!o.days||typeof o.days!=='object'||Array.isArray(o.days))return'The calendar data is missing.';
-for(const[k,v]of Object.entries(o.days))if(!(+k>=1&&+k<=30)||!['done','rest'].includes(v))return'The calendar has an invalid day.';
+for(const[k,v]of Object.entries(o.days))if(!(o.v===1?(+k>=1&&+k<=30):/^\d{4}-\d\d-\d\d$/.test(k))||!['done','rest'].includes(v))return'The calendar has an invalid day.';
 if(!Array.isArray(o.fav)||o.fav.some(x=>!Number.isInteger(x)||x<0||x>=SP.length))return'The favorites data is invalid.';return''}
 $('#rs').onchange=async e=>{const f=e.target.files[0],er=$('#bkErr');e.target.value='';if(!f)return;const bad=m=>{er.hidden=false;er.textContent=m};
 if(f.size>1e6)return bad('That file is too large to be a backup.');let o;try{o=JSON.parse(await f.text())}catch{return bad('That file is not valid JSON.')}
 const v=validBackup(o);if(v)return bad(v);er.hidden=true;if(!confirm('Replace your current jogs, favorites and settings with this backup?'))return;
-const jg=o.jogs.map(q=>({date:q.date.slice(0,20),km:+q.km,time:q.time.slice(0,10),pace:typeof q.pace==='string'?q.pace.slice(0,10):'',spot:q.spot.slice(0,80),note:typeof q.note==='string'?q.note.slice(0,120):''})),s0=o.settings||{},st={};
+const jg=o.jogs.map(q=>({iso:/^\d{4}-\d\d-\d\d$/.test(q.iso||'')?q.iso:legacyIso(q),date:q.date.slice(0,20),km:+q.km,time:q.time.slice(0,10),pace:typeof q.pace==='string'?q.pace.slice(0,10):'',spot:q.spot.slice(0,80),note:typeof q.note==='string'?q.note.slice(0,120):''})),s0=o.settings||{},st={};
 if(['system','light','dark'].includes(s0.theme))st.theme=s0.theme;['n','hap','voice','snd','sun','bs'].forEach(k=>{if(typeof s0[k]==='boolean')st[k]=s0[k]});if(/^\d\d:\d\d$/.test(s0.tm||''))st.tm=s0.tm;if(/^\d\d:\d\d$/.test(s0.ta||''))st.ta=s0.ta;const g=+o.goal;if(g>=1&&g<=999)st.goal=g;
-SV('pja_jogs',jg);SV('pja_days',o.days);SV('pja_fav',o.fav);Object.assign(set,st);save();try{sessionStorage.setItem('pja_rs',String(jg.length))}catch{}location.reload()};
+SV('pja_jogs',jg);SV('pja_days2',o.v===1?Object.fromEntries(Object.entries(o.days).map(([k,v])=>['2026-11-'+pad2(+k),v])):o.days);SV('pja_fav',o.fav);Object.assign(set,st);save();try{sessionStorage.setItem('pja_rs',String(jg.length))}catch{}location.reload()};
 $('#goalIn').onchange=e=>{const g=+e.target.value,er=$('#goalErr');if(!(g>=1&&g<=999)){er.hidden=false;er.textContent='Enter a goal between 1 and 999 km.';return}er.hidden=true;set.goal=g;save();tracker();toast('Goal set to '+g+' km')};
 async function outPng(cv,name){const b=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([b],name,{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Pinoy Jogger'});else{dlBlob(b,name);toast('PNG downloaded.')}}catch{}}
-$('#recap').onclick=()=>{const er=$('#recapErr');if(!jogs.length&&!Object.keys(days).length){er.hidden=false;er.textContent='Log at least one jog first, then share your recap.';return}er.hidden=true;
-const done=Object.keys(days).filter(k=>days[k]==='done').length,km=jogs.reduce((a,q)=>a+q.km,0),by={};jogs.forEach(q=>by[q.spot]=(by[q.spot]||0)+q.km);const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],F='"Inter",system-ui,-apple-system,sans-serif';
+$('#recap').onclick=()=>{const er=$('#recapErr'),{y,m}=view,pre=y+'-'+pad2(m+1),mn=MN[m]+' '+y,mj=jogs.filter(q=>q.iso.startsWith(pre)),done=Object.keys(days).filter(k=>k.startsWith(pre)&&days[k]==='done').length;
+if(!mj.length&&!done){er.hidden=false;er.textContent='Nothing logged in '+mn+' yet. Log a jog first, then share your recap.';return}er.hidden=true;
+const km=mj.reduce((a,q)=>a+q.km,0),by={};mj.forEach(q=>by[q.spot]=(by[q.spot]||0)+q.km);const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],F='"Inter",system-ui,-apple-system,sans-serif',goal=set.goal||60;
 const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const x=cv.getContext('2d');let g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#0E5A55');g.addColorStop(1,'#082F2E');x.fillStyle=g;x.fillRect(0,0,1080,1350);
-x.fillStyle='#F2B33D';x.beginPath();x.arc(940,150,60,0,7);x.fill();x.fillStyle='#F3F7F5';x.font='700 44px '+F;x.fillText('November 2026 Pinoy Jogger',60,110);x.font='800 110px '+F;x.fillText('My Nov Recap',60,260);
+x.fillStyle='#F2B33D';x.beginPath();x.arc(960,140,50,0,7);x.fill();x.fillStyle='#F3F7F5';x.font='700 44px '+F;x.fillText('Pinoy Jogger Alert - Pasig',60,110);
+let sz=110;const ti=mn+' Recap';x.font='800 '+sz+'px '+F;while(x.measureText(ti).width>960&&sz>50){sz-=4;x.font='800 '+sz+'px '+F}x.fillText(ti,60,260);
 const tile=(px,py,w,h,v,l)=>{x.fillStyle='rgba(243,247,245,.1)';x.beginPath();x.roundRect(px,py,w,h,36);x.fill();x.fillStyle='#F3F7F5';x.font='800 130px '+F;x.fillText(v,px+40,py+160);x.fillStyle='#BFE7E1';x.font='600 40px '+F;x.fillText(l,px+40,py+225)};
-tile(60,340,470,270,String(done),'days jogged');tile(550,340,470,270,km.toFixed(1),'total km');tile(60,640,470,270,String(bestStreak()),'best streak (days)');
+tile(60,340,470,270,String(done),'days jogged');tile(550,340,470,270,km.toFixed(1),'total km');tile(60,640,470,270,String(bestStreak(y,m)),'best streak (days)');
 x.fillStyle='rgba(243,247,245,.1)';x.beginPath();x.roundRect(550,640,470,270,36);x.fill();x.fillStyle='#BFE7E1';x.font='600 40px '+F;x.fillText('top spot',590,865);x.fillStyle='#F3F7F5';x.font='700 44px '+F;let n=top?top[0]:'-';while(x.measureText(n).width>390&&n.length>4)n=n.slice(0,-2);if(top&&n!==top[0])n+='...';x.fillText(n,590,790);
-x.fillStyle='#5CCBC0';x.font='700 64px '+F;x.fillText('Goal: '+Math.min(100,Math.round(km/(set.goal||60)*100))+'% of '+(set.goal||60)+' km',60,1050);x.fillStyle='#BFE7E1';x.font='500 40px '+F;x.fillText('Laban, Ka-Jogger! Pasig City',60,1280);
-outPng(cv,'pinoy-jogger-nov-2026-recap.png')};
+x.fillStyle='#5CCBC0';x.font='700 64px '+F;x.fillText('Goal: '+Math.min(100,Math.round(km/goal*100))+'% of '+goal+' km',60,1050);x.fillStyle='#BFE7E1';x.font='500 40px '+F;x.fillText('Laban, Ka-Jogger! Pasig City',60,1280);
+outPng(cv,'pinoy-jogger-'+y+'-'+pad2(m+1)+'-recap.png')};
 $('#rt').textContent=window.PJ_NATIVE&&window.PJ_NATIVE.isNative?'Running in the native shell ('+window.PJ_NATIVE.platform+').':'Running as a web app (PWA). Native features are ready when wrapped with Capacitor.';
 /* init */
 $('#theme').value=set.theme;$('#oNotif').checked=set.n;$('#tm').value=set.tm;$('#ta').value=set.ta;$('#oHap').checked=set.hap;$('#oVoice').checked=set.voice;

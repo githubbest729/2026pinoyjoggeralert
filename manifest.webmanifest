@@ -1,13 +1,13 @@
 {
  "id": "./",
- "name": "November 2026 Pinoy Jogger Alert",
+ "name": "Pinoy Jogger Alert — Pasig",
  "short_name": "Pinoy Jogger",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
  "background_color": "#EEF1F0",
  "theme_color": "#0A3F3D",
- "description": "Pasig City daily jogging weather alerts, best times, spots and November 2026 streak tracker.",
+ "description": "Amihan Season 2026–2027 • Pasig City & Metro Manila jogging alerts, best times, spots and monthly streak tracker.",
  "icons": [
   {
    "src": "./icons/icon-72.png",

@@ -59,3 +59,5 @@ input[type=time]{min-height:44px}
 .hwrap{gap:var(--s3)}.hs{flex:none}
 .ic.filled{fill:currentColor}
 #sum.grid{grid-template-columns:repeat(2,1fr)}@media(min-width:600px){#sum.grid{grid-template-columns:repeat(4,1fr)}}
+.mnav h3{margin:0 0 var(--s2);font-size:1.35rem}.mnav .btn{flex:1 1 140px}
+.cal button[aria-current=date]{border:2px solid var(--pri);font-weight:700}.top p{overflow-wrap:anywhere}
